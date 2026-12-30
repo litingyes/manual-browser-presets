@@ -1,0 +1,122 @@
+schema_version = 1
+name = "google-flow-music"
+description = "Guarded workflow preset for Google Flow Music (www.flowmusic.app) with anti-double-billing cooldowns, OAuth/billing handoffs, and public-clip privacy reminders."
+domains = ["www.flowmusic.app", "flowmusic.app", "flowmusic.google"]
+default_pace = "careful"
+
+[access]
+allow_domains = [
+  "www.flowmusic.app",
+  "flowmusic.app",
+  "flowmusic.google",
+  "sb.flowmusic.app",
+  "accounts.google.com",
+  "one.google.com",
+  "payments.google.com",
+  "pay.google.com",
+  "storage.googleapis.com",
+  "policies.google.com",
+]
+deny_urls = [
+  "*/account/delete*",
+  "*/settings/delete*",
+]
+# Narrow accounts.google.com to interactive auth paths so background
+# accounts.google.com/RotateCookiesPage subframes never false-trigger handoff.
+handoff_urls = [
+  "accounts.google.com/v3/signin/*",
+  "accounts.google.com/signin/*",
+  "accounts.google.com/ServiceLogin*",
+  "accounts.google.com/AccountChooser*",
+  "accounts.google.com/o/oauth2/*",
+  "accounts.google.com/CheckCookie*",
+  "accounts.google.com/InteractiveLogin*",
+  "sb.flowmusic.app/auth/*",
+  "www.flowmusic.app/auth*",
+  "flowmusic.app/auth*",
+  "www.flowmusic.app/pricing*",
+  "flowmusic.app/pricing*",
+  "www.flowmusic.app/billing*",
+  "one.google.com/*",
+  "payments.google.com/*",
+  "pay.google.com/*",
+]
+handoff_text_patterns = [
+  "Sign in with Google",
+  "Sign in to continue",
+  "Choose an account",
+  "Confirm it's you",
+  "Verify it's you",
+  "Verify you are human",
+  "I'm not a robot",
+  "Unusual activity",
+  "Too many requests",
+]
+handoff_text_regex = [
+  "(?i)(?:confirm|verify)\\s+(?:that\\s+)?it'?s\\s+you",
+  "(?i)(?:two[- ]?step|2[- ]?step|two[- ]?factor)\\s+verification",
+  "(?i)sign\\s+in\\s+with\\s+google",
+  "(?:使用\\s*Google\\s*账号登录|确认是您本人|验证您的身份|请求过于频繁)",
+]
+
+[budget]
+min_write_interval_ms = 1000
+on_min_interval = "sleep"
+max_writes_per_minute = 15
+max_writes_per_hour = 120
+max_writes_per_session = 80
+persist_windows = true
+
+[[action_rules]]
+id = "generate-song-cooldown"
+description = "Space out Flow Music generation submits and post-submit one-click regeneration buttons (~5 credits / 60 tokens per song) to prevent double-billing."
+commands = ["click", "dblclick"]
+match_role = ["button", "menuitem"]
+match_name_regex = "(?i)(?:\\b(?:send\\s+message|make\\s+another|create\\s+song|generate|create\\s+(?:music\\s+)?video|split\\s+stems|as\\s+stems|render\\s+edit)\\b|发送|生成|创作|再来一首)"
+match_url_glob = "www.flowmusic.app/*"
+mode = "cooldown"
+min_interval_secs = 30
+max_per_hour = 12
+max_per_session = 15
+message = "Pace Flow Music generation submits (min 30s cooldown, max 12/hr; each song debits ~5 credits / 60 tokens). Check existing clips before retrying."
+
+[[action_rules]]
+id = "chat-enter-submit-cooldown"
+description = "Prevent rapid Enter submissions inside the Flow Music chat composer from double-billing."
+commands = ["press"]
+match_role = ["textbox"]
+match_name_regex = "(?i)chat\\s+message"
+match_key = ["Enter"]
+match_url_glob = "www.flowmusic.app/*"
+mode = "cooldown"
+min_interval_secs = 30
+max_per_hour = 12
+max_per_session = 15
+message = "Wait at least 30s between Enter submissions in the Flow Music chat composer to avoid double-billing."
+
+[[action_rules]]
+id = "billing-upgrade-handoff"
+description = "Pause before subscription upgrades, credit purchases, or checkout flows."
+commands = ["click", "dblclick"]
+match_role = ["button", "link"]
+match_name_regex = "(?i)(?:\\b(?:upgrade|subscribe|buy\\s+credits|manage\\s+billing|checkout|start\\s+trial)\\b|升级|订阅|购买|结账)"
+mode = "handoff"
+message = "Confirm Flow Music plan upgrades or billing changes manually in Chrome."
+
+[[action_rules]]
+id = "destructive-delete-handoff"
+description = "Pause before deleting Flow Music songs, clips, conversations, or account data."
+commands = ["click", "dblclick"]
+match_role = ["button", "menuitem"]
+match_name_regex = "(?i)(?:^delete$|\\b(?:delete\\s+song|delete\\s+clip|delete\\s+conversation|delete\\s+account|permanently\\s+delete)\\b|^删除$|删除歌曲|删除账号|永久删除)"
+mode = "handoff"
+message = "Confirm deletion of Flow Music clips, conversations, or account data manually in Chrome."
+
+[[action_rules]]
+id = "public-publish-handoff"
+description = "Pause before explicitly publishing a track publicly."
+commands = ["click", "dblclick"]
+match_role = ["button", "switch", "menuitem"]
+match_name_regex = "(?i)(?:\\b(?:publish|make\\s+public)\\b|公开发布|发布)"
+mode = "handoff"
+message = "Confirm Flow Music public publishing settings manually in Chrome."

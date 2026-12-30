@@ -1,0 +1,118 @@
+schema_version = 1
+name = "google-flow"
+description = "Guarded, locale-invariant workflow preset for Google Flow (image and video generation, editing, extend, characters, and export)."
+domains = ["flow.google.com"]
+default_pace = "careful"
+
+[access]
+allow_domains = [
+  "flow.google.com",
+  "labs.google",
+  "accounts.google.com",
+  "one.google.com",
+  "payments.google.com",
+  "pay.google.com",
+  "myaccount.google.com",
+]
+deny_urls = [
+  "*/account/delete*",
+  "myaccount.google.com/delete*",
+]
+# Intentionally omits *.recaptcha.net/*, www.google.com/recaptcha/*, and broad
+# accounts.google.com/* because healthy signed-in Flow pages mount invisible
+# reCAPTCHA Enterprise and accounts.google.com/RotateCookiesPage subframes.
+handoff_urls = [
+  "accounts.google.com/v3/signin/*",
+  "accounts.google.com/signin/*",
+  "accounts.google.com/ServiceLogin*",
+  "accounts.google.com/AccountChooser*",
+  "accounts.google.com/o/oauth2/*",
+  "accounts.google.com/CheckCookie*",
+  "accounts.google.com/InteractiveLogin*",
+  "flow.google.com/about*",
+  "flow.google.com/unavailable*",
+  "flow.google.com/u/*/unavailable*",
+  "labs.google/fx/api/auth/*",
+  "one.google.com/*",
+  "payments.google.com/*",
+  "pay.google.com/*",
+  "myaccount.google.com/*",
+]
+# Intentionally omits "Not enough credits" / "credits" so inline shortfall warnings
+# do not lock the session and block switching to a cheaper model.
+handoff_text_patterns = [
+  "Sign in to continue",
+  "Choose an account",
+  "Confirm it's you",
+  "Verify it's you",
+  "Verify you are human",
+  "I'm not a robot",
+  "We noticed some unusual activity",
+  "rights to use this",
+]
+handoff_text_regex = [
+  "(?i)unusual\\s+activity",
+  "(?i)(?:confirm|verify)\\s+(?:that\\s+)?it'?s\\s+you",
+  "(?i)(?:two[- ]?step|2[- ]?step|two[- ]?factor)\\s+verification",
+  "(?i)rights\\s+to\\s+use\\s+this\\s+(?:video|image|media|content)",
+  "(?:确认是您本人|验证您的身份|检测到异常活动|异常活动|使用此视频的权利|使用此图片的权利)",
+]
+
+[budget]
+min_write_interval_ms = 1200
+on_min_interval = "sleep"
+max_writes_per_minute = 18
+max_writes_per_hour = 180
+max_writes_per_session = 120
+persist_windows = true
+
+[[action_rules]]
+id = "generate-submit-cooldown"
+description = "Space out Flow generation, extend, and prompt submissions to protect profile WAF reputation and prevent accidental credit burn."
+commands = ["click", "dblclick"]
+match_role = ["button"]
+match_name_regex = "(?i)(?:^arrow_forward$|\\b(?:generate|submit|send\\s+prompt|send\\s+message|extend\\s+video)\\b|生成|发送|扩展)"
+match_url_glob = "flow.google.com/*"
+mode = "cooldown"
+min_interval_secs = 45
+max_per_hour = 12
+max_per_session = 20
+message = "Pace Google Flow submits (min 45s interval, max 12/hr) to protect profile WAF reputation and avoid unexpected credit spend. Check the project grid before retrying."
+
+[[action_rules]]
+id = "billed-upscale-handoff"
+description = "Pause before clicking 4K/8K upscale options that can bill credits immediately on click."
+commands = ["click", "dblclick"]
+match_role = ["menuitem", "menuitemradio", "button"]
+match_name_regex = "(?i)\\b(?:4k|8k|2160p)\\b"
+match_url_glob = "flow.google.com/project/*"
+mode = "handoff"
+message = "4K/8K upscaling can bill credits immediately on click. Confirm manually in Chrome, or choose a free scale (1080p/720p/270p video or 2K image)."
+
+[[action_rules]]
+id = "local-upload-handoff"
+description = "Pause for Chrome native file choosers and Flow's one-time upload-rights legal affirmation."
+commands = ["click", "dblclick"]
+match_role = ["menuitem", "button"]
+match_name_regex = "(?i)(?:^upload$|\\bupload\\b|上传)"
+match_url_glob = "flow.google.com/*"
+mode = "handoff"
+message = "Local uploads open Chrome's native file chooser and may display Flow's one-time upload-rights consent dialog. Upload the file (and accept any rights affirmation yourself) in Chrome, then run manual-browser preset resume."
+
+[[action_rules]]
+id = "destructive-delete-handoff"
+description = "Pause before permanently deleting Flow projects, characters, or generated media."
+commands = ["click", "dblclick"]
+match_role = ["button", "menuitem"]
+match_name_regex = "(?i)(?:\\b(?:delete|permanently\\s+delete|empty\\s+trash|remove\\s+project|delete\\s+character)\\b|删除|永久删除|清空回收站|excluir)"
+mode = "handoff"
+message = "Confirm deletion of Google Flow projects, characters, or assets manually in Chrome."
+
+[[action_rules]]
+id = "billing-and-promo-claim-handoff"
+description = "Pause before subscription upgrades, credit purchases, or promotional credit claims."
+commands = ["click", "dblclick"]
+match_role = ["button", "link"]
+match_name_regex = "(?i)(?:\\b(?:upgrade|subscribe|buy\\s+credits|top\\s+up|claim|redeem)\\b|升级|订阅|购买积分|领取|兑换)"
+mode = "handoff"
+message = "Confirm billing, subscription upgrades, or promotional credit claims manually in Chrome (dismiss Flow's bonus-credit promo dialog with its close icon only)."
