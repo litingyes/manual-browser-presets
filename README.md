@@ -1,4 +1,4 @@
-# manual-browser-persets
+# manual-browser-presets
 
 Community-ready declarative site presets for [`manual-browser`](https://github.com/litingyes/manual-browser) (`>= 0.2.0`).
 
@@ -16,11 +16,11 @@ Each preset pairs runtime guardrails (`preset.toml`), a concise 5-section agent 
 Review the security audit summary with `--dry-run` before approving installation with `--yes`:
 
 ```bash
-manual-browser preset install github:litingyes/manual-browser-persets/presets/google-flow --dry-run
-manual-browser preset install github:litingyes/manual-browser-persets/presets/google-flow --yes
+manual-browser preset install github:litingyes/manual-browser-presets/presets/google-flow --dry-run
+manual-browser preset install github:litingyes/manual-browser-presets/presets/google-flow --yes
 
-manual-browser preset install github:litingyes/manual-browser-persets/presets/google-flow-music --dry-run
-manual-browser preset install github:litingyes/manual-browser-persets/presets/google-flow-music --yes
+manual-browser preset install github:litingyes/manual-browser-presets/presets/google-flow-music --dry-run
+manual-browser preset install github:litingyes/manual-browser-presets/presets/google-flow-music --yes
 ```
 
 After installation, inspect a preset's playbook or verify its rules on a live tab:

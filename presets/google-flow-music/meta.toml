@@ -5,4 +5,4 @@ license = "MIT"
 tags = ["google-flow-music", "flowmusic", "music", "audio", "lyria", "generative-ai"]
 min_cli_version = "0.2.0"
 last_verified_at = "2026-12-30"
-repository_url = "https://github.com/litingyes/manual-browser-persets"
+repository_url = "https://github.com/litingyes/manual-browser-presets"
